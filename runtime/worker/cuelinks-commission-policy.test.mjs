@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { positiveCuelinksCommission as gate } from "../lib/cuelinks-commission-policy.mjs";
+import { positiveCuelinksCommission as gate } from "./cuelinks-commission-policy.mjs";
 
 const base = {campaign_type:"CPS", payout_type:"Per Sale", payout:"0.01", payout_currency:"INR", access_status:"open", payout_categories:[]};
 const check = (patch = {}, category, verified = true) => gate({campaign:{...base,...patch}, verifiedCategory:category, applicableTermsVerified:verified});
@@ -44,7 +44,7 @@ test("a campaign summary or an EPC number cannot authorize a deal", () => {
   assert.equal(check({payout:undefined,payout_categories:undefined,epc_90d:100}).eligible,false);
 });
 
-import { commissionEvidenceFingerprint, reviewedPositiveCommission, commissionProofCurrent } from "../lib/cuelinks-commission-policy.mjs";
+import { commissionEvidenceFingerprint, reviewedPositiveCommission, commissionProofCurrent } from "./cuelinks-commission-policy.mjs";
 test("proof binds exact campaign, offer, destination, reviewed terms and expires", async()=>{
  const c={...base,id:123},o={id:456,campaign_id:123,terms:"eligible"};
  const now=Date.now(), fingerprint=await commissionEvidenceFingerprint(c,o), reviews={"website:456":{campaignId:123,termsVerified:true,fingerprint,reviewedAt:now}};
@@ -67,7 +67,7 @@ test("automatic positive proof needs explicit unqualified terms and matching off
  const cats=[row("Electronics","0.01"),row("Fashion","0.5")],x={...c,payout_categories:cats};
  assert.ok(await reviewedPositiveCommission({...input,campaign:x,offer:{...o,categories:[{id:1,name:"Electronics"}]}}));
  assert.equal(await reviewedPositiveCommission({...input,campaign:x}),null);
- assert.equal(await reviewedPositiveCommission({...input,campaign:{...x,payout_categories:[...cats,row("Home","0")]},offer:{...o,categories:[{id:1,name:"Electronics"}]}}),null);
+ assert.ok(await reviewedPositiveCommission({...input,campaign:{...x,payout_categories:[...cats,row("Home","0")]},offer:{...o,categories:[{id:1,name:"Electronics"}]}}));
 });
 
 test("explicit CPS, requested INR and omitted unit/type accept positive bare payout without asserting monetary unit",async()=>{

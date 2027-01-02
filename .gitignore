@@ -1,12 +1,8 @@
+.runtime/
 .env
 .env.*
-!.env.example
-node_modules/
-coverage/
+*.local.json
+*.pem
+*.key
 *.log
-*.sqlite
-*.sqlite-*
-*.db
-state/
-receipts/
-artifacts/
+receipt-state.json

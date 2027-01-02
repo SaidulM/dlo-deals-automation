@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { rankFacebookCandidates as rank, MAX_FACEBOOK_RANK_CANDIDATES } from "../lib/facebook-ranking.mjs";
+import { rankFacebookCandidates as rank, MAX_FACEBOOK_RANK_CANDIDATES } from "./facebook-ranking.mjs";
 const now = Date.parse("2027-01-02T04:30:00Z");
 const hash = id => id.toString(16).padStart(64, "0");
 function row(id, { market = "IN", discount = 20, payout, key = hash(id), extra = {} } = {}) {

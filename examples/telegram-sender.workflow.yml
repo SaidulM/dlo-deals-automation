@@ -1,0 +1,68 @@
+# Disabled template. Do not move into .github/workflows before the audited cutover.
+# No live run is possible from the workflow_dispatch event.
+name: Affiliate sender (cutover template)
+on:
+  workflow_dispatch: {}
+  # After the previous scheduler has been stopped and drained, uncomment:
+  # schedule:
+  #   - cron: '7,37 * * * *'
+permissions:
+  contents: read
+concurrency:
+  group: affiliate-telegram-primary
+  cancel-in-progress: false
+jobs:
+  sender:
+    if: >-
+      ${{ github.event_name == 'schedule' && github.ref == 'refs/heads/main'
+      && vars.DLO_TELEGRAM_GITHUB_PRIMARY == '1'
+      && vars.DLO_CLOUDFLARE_TELEGRAM_DISARMED == '1'
+      && vars.DLO_TELEGRAM_RECEIPT_SNAPSHOT_VERIFIED == '1'
+      && vars.DLO_GITHUB_MINUTE_BUDGET_VERIFIED == '1'
+      && vars.DLO_NATIVE_SOURCE_SEPARATION_CONFIRMED == '1'
+      && vars.DLO_SOURCE_RELAY_ENABLED == '1' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    environment: affiliate-production
+    steps:
+      - name: Checkout reviewed default branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Set up Node 24
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Verify release manifest
+        run: sha256sum -c MANIFEST.sha256
+      - name: Configure and execute one bounded sender tick
+        env:
+          DLO_CONFIG_JSON: ${{ secrets.DLO_CONFIG_JSON }}
+          DLO_STATE_TOKEN: ${{ secrets.DLO_STATE_TOKEN }}
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          CHANNEL_ID: ${{ secrets.CHANNEL_ID }}
+          CUELINKS_API_KEY: ${{ secrets.CUELINKS_API_KEY }}
+          DLO_SOURCE_RELAY_SECRET: ${{ secrets.DLO_SOURCE_RELAY_SECRET }}
+          DLO_SOURCE_RELAY_URL: ${{ secrets.DLO_SOURCE_RELAY_URL }}
+          DLO_TELEGRAM_OWNERSHIP_EPOCH: ${{ secrets.DLO_TELEGRAM_OWNERSHIP_EPOCH }}
+          DLO_TELEGRAM_GITHUB_PRIMARY: ${{ vars.DLO_TELEGRAM_GITHUB_PRIMARY }}
+          DLO_CLOUDFLARE_TELEGRAM_DISARMED: ${{ vars.DLO_CLOUDFLARE_TELEGRAM_DISARMED }}
+          DLO_TELEGRAM_RECEIPT_SNAPSHOT_VERIFIED: ${{ vars.DLO_TELEGRAM_RECEIPT_SNAPSHOT_VERIFIED }}
+          DLO_GITHUB_MINUTE_BUDGET_VERIFIED: ${{ vars.DLO_GITHUB_MINUTE_BUDGET_VERIFIED }}
+          DLO_NATIVE_SOURCE_SEPARATION_CONFIRMED: ${{ vars.DLO_NATIVE_SOURCE_SEPARATION_CONFIRMED }}
+          DLO_SOURCE_RELAY_ENABLED: ${{ vars.DLO_SOURCE_RELAY_ENABLED }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          trap 'rm -rf -- .runtime' EXIT
+          for key in DLO_CONFIG_JSON DLO_STATE_TOKEN BOT_TOKEN CHANNEL_ID CUELINKS_API_KEY DLO_SOURCE_RELAY_SECRET DLO_SOURCE_RELAY_URL DLO_TELEGRAM_OWNERSHIP_EPOCH; do
+            if [[ -z "${!key:-}" ]]; then
+              echo "Required configuration missing; publishing held."
+              exit 1
+            fi
+          done
+          node configure.mjs
+          unset DLO_CONFIG_JSON
+          node .runtime/sender/telegram-github-primary.cjs
